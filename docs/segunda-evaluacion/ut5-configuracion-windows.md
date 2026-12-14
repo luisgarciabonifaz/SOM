@@ -315,3 +315,6 @@ Optimize-Volume -DriveLetter C -ReTrim    # Para SSD
 
 !!! example "Práctica 5 — Registro desde PowerShell"
     Consulta una clave del registro relacionada con el fondo de escritorio (`HKCU:\Control Panel\Desktop`) usando `Get-ItemProperty`, y documenta qué información obtienes.
+
+
+[Enlace Emulador PowerShell](../assets/ps-emulador/index.html)
