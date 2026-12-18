@@ -251,7 +251,84 @@ Set-ItemProperty -Path "HKCU:\Control Panel\Desktop" -Name "Wallpaper" -Value "C
 
 ### Editor de políticas locales (gpedit.msc)
 
-Permite configurar políticas de seguridad y comportamiento del sistema a nivel local (por ejemplo, restricciones de contraseña, qué pueden hacer los usuarios estándar). Se amplía en la UT6 al hablar de administración de usuarios.
+Una **política** es una regla de configuración que define cómo se comporta el sistema o qué puede hacer un usuario. El **Editor de directivas de grupo local** (`gpedit.msc`) es la herramienta gráfica que permite gestionar esas políticas en un único equipo, sin necesidad de editar el registro a mano. Se amplía en la UT6 al hablar de administración de usuarios.
+
+#### ¿Qué relación tiene con el registro?
+
+Cada política activada o desactivada se traduce en uno o varios valores del registro (normalmente bajo `HKLM:\SOFTWARE\Policies` o `HKCU:\SOFTWARE\Policies`). `gpedit.msc` es, en la práctica, una **interfaz segura y documentada** para modificar el registro: cada opción incluye una descripción de lo que hace y de qué versiones de Windows la admiten.
+
+#### Cómo abrirlo
+
+- `Win + R` → `gpedit.msc` → Enter
+- Requiere permisos de administrador
+
+!!! warning "No disponible en Windows Home"
+    `gpedit.msc` solo está incluido en las ediciones **Pro, Enterprise y Education**. En la edición Home no existe, y las mismas configuraciones deben hacerse editando el registro directamente.
+
+#### Estructura del editor
+
+Las políticas se dividen en dos grandes bloques:
+
+| Bloque | Ámbito | Se aplica a |
+|---|---|---|
+| **Configuración del equipo** | Equipo | Todos los usuarios que inicien sesión en esa máquina (se refleja en `HKLM`) |
+| **Configuración de usuario** | Usuario | El usuario que inicia sesión (se refleja en `HKCU`) |
+
+Dentro de cada bloque hay tres carpetas:
+
+- **Configuración de software**: instalación de software (más propia de entornos de dominio)
+- **Configuración de Windows**: seguridad, scripts de inicio/apagado, etc.
+- **Plantillas administrativas**: la parte más extensa; agrupa cientos de opciones sobre el panel de control, el escritorio, el menú Inicio, el Explorador de archivos, Windows Update, etc.
+
+#### Estados de una política
+
+Cada política puede estar en uno de estos tres estados:
+
+- **No configurada**: Windows usa su comportamiento por defecto (estado inicial de casi todas)
+- **Habilitada**: la regla se aplica
+- **Deshabilitada**: se fuerza el comportamiento contrario a la regla
+
+!!! note "Atención a la redacción"
+    El nombre de muchas políticas es negativo (por ejemplo, *«Impedir el acceso al símbolo del sistema»*). **Habilitar** esa política significa **activar la restricción**, no el acceso. Hay que leer siempre la descripción antes de cambiar el estado.
+
+#### Políticas habituales en un entorno de oficina
+
+| Ubicación | Política | Efecto |
+|---|---|---|
+| Configuración de Windows → Configuración de seguridad → Directivas de cuenta → Directiva de contraseñas | Longitud mínima de la contraseña | Obliga a usar contraseñas de una longitud mínima |
+| Configuración de Windows → Configuración de seguridad → Directivas de cuenta → Directiva de contraseñas | La contraseña debe cumplir los requisitos de complejidad | Exige mayúsculas, minúsculas, números o símbolos |
+| Configuración de Windows → Configuración de seguridad → Directivas de cuenta → Directiva de bloqueo de cuenta | Umbral de bloqueo de cuenta | Bloquea la cuenta tras N intentos fallidos de inicio de sesión |
+| Configuración de usuario → Plantillas administrativas → Sistema | Impedir el acceso al símbolo del sistema | Bloquea `cmd` para el usuario |
+| Configuración de usuario → Plantillas administrativas → Panel de control | Prohibir el acceso al Panel de control y a Configuración del equipo | Impide que el usuario cambie ajustes del sistema |
+| Configuración de usuario → Plantillas administrativas → Sistema → Acceso de almacenamiento extraíble | Todas las clases de almacenamiento extraíble: denegar todo acceso | Bloquea el uso de memorias USB |
+| Configuración del equipo → Plantillas administrativas → Componentes de Windows → Windows Update | Configurar Actualizaciones automáticas | Define cuándo y cómo se instalan las actualizaciones |
+
+#### Aplicar los cambios
+
+Los cambios se guardan al instante, pero Windows las aplica de forma periódica. Para forzar su aplicación inmediata:
+
+```powershell
+gpupdate /force
+```
+
+Para consultar qué políticas se están aplicando realmente al usuario y al equipo:
+
+```powershell
+gpresult /r
+```
+
+Y para generar un informe detallado en HTML:
+
+```powershell
+gpresult /h C:\informe-gpo.html
+```
+
+#### Restablecer una política
+
+Para deshacer un cambio basta con volver a poner la política en **No configurada**. Es la forma más limpia de revertir, ya que elimina el valor del registro asociado.
+
+!!! tip "Política local vs. política de dominio"
+    Las políticas de este editor son **locales**: afectan solo a ese equipo. En una red con dominio (Active Directory), las políticas se definen de forma centralizada y se aplican a muchos equipos a la vez; si ambas entran en conflicto, **prevalece la del dominio**.
 
 ### Administrador de tareas desde PowerShell
 
@@ -315,6 +392,21 @@ Optimize-Volume -DriveLetter C -ReTrim    # Para SSD
 
 !!! example "Práctica 5 — Registro desde PowerShell"
     Consulta una clave del registro relacionada con el fondo de escritorio (`HKCU:\Control Panel\Desktop`) usando `Get-ItemProperty`, y documenta qué información obtienes.
+
+!!! example "Práctica 6 — Directivas locales con gpedit.msc"
+    Sobre VM-WIN (edición Pro o superior), con una cuenta de administrador:
+
+    1. Abre `gpedit.msc` y localiza, dentro de *Configuración de Windows → Configuración de seguridad → Directivas de cuenta*, la **Directiva de contraseñas**. Anota los valores actuales de longitud mínima y complejidad.
+    2. Establece una **longitud mínima de contraseña de 8 caracteres** y habilita el requisito de **complejidad**.
+    3. En la **Directiva de bloqueo de cuenta**, configura el umbral en **3 intentos fallidos**.
+    4. Crea un usuario estándar de prueba (`usuario.test`) y comprueba que no te permite asignarle una contraseña de 4 letras.
+    5. En *Configuración de usuario → Plantillas administrativas → Sistema*, habilita **Impedir el acceso al símbolo del sistema**. Inicia sesión con `usuario.test` e intenta abrir `cmd`; documenta el mensaje que aparece.
+    6. En *Configuración de usuario → Plantillas administrativas → Panel de control*, habilita **Prohibir el acceso al Panel de control y a Configuración del equipo** y comprueba el resultado con `usuario.test`.
+    7. Ejecuta en PowerShell `gpupdate /force` y después `gpresult /r`; localiza en la salida las políticas aplicadas.
+    8. Localiza en el registro (`HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies`) el valor creado por alguna de las políticas del punto 5 o 6 usando `Get-ItemProperty`.
+    9. **Revierte los cambios** devolviendo todas las políticas modificadas a *No configurada* y elimina el usuario de prueba.
+
+    **Entrega:** capturas de pantalla de los pasos 2, 5 y 7, y una breve explicación (3-4 líneas) de la relación entre la política que modificaste y el valor que encontraste en el registro.
 
 
 [Enlace Emulador PowerShell](../assets/ps-emulador/index.html)
