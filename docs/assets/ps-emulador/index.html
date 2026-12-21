@@ -47,6 +47,17 @@
   .chip:hover { outline: 1.5px solid var(--accent); }
   .chip small { display: block; font: 12px system-ui, sans-serif; color: var(--muted); margin-top: 1px; }
   .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .note.top { margin: 12px 0 0; }
+  .rep { font-size: 13.5px; margin: 6px 0; }
+  .rep.step { font-weight: 600; margin-top: 12px; }
+  .rep-ta, .rep-in { width: 100%; font: inherit; font-size: 13.5px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .rep-ta { resize: vertical; }
+  .stepbox { margin: 0 0 8px; }
+  .rec { font-size: 12.5px; padding: 4px 10px; }
+  .rec.on { background: #c62828; color: #fff; border-color: #c62828; }
+  .recinfo { margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+  .rep-send2 { display: block; width: 100%; margin-top: 8px; }
+  .rep-send { display: block; width: 100%; margin-top: 10px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
   @media (max-width: 880px) {
     main { grid-template-columns: 1fr; height: auto; }
     .win { height: 70vh; min-height: 420px; }
@@ -73,9 +84,9 @@
     </div>
   </section>
   <aside>
+    <p class="note top">Pulsa un comando para copiarlo en la consola y luego Enter. <b>↑ ↓</b> historial · <b>Tab</b> autocompleta · <b>Ctrl+L</b> limpia · <b>Ctrl+C</b> cancela la línea. <b>Get-Politica</b>, <b>Set-Politica</b> y <b>Get-EffectiveAccess</b> son extras del emulador (no existen en Windows); usa <code>Get-Help</code> para ver su uso. Sin administrador, los cmdlets de configuración darán «Acceso denegado», igual que en Windows.</p>
     <div class="tabs" role="tablist" id="tabs"></div>
     <div id="panel"></div>
-    <p class="note">Pulsa un comando para copiarlo en la consola y luego Enter. <b>↑ ↓</b> historial · <b>Tab</b> autocompleta · <b>Ctrl+L</b> limpia · <b>Ctrl+C</b> cancela la línea. Sin administrador, los cmdlets de configuración darán «Acceso denegado», igual que en Windows.</p>
   </aside>
 </main>
 
@@ -85,6 +96,7 @@
 <script src="ps-cmds-fs.js"></script>
 <script src="ps-cmds-admin.js"></script>
 <script src="ps-cmds-sec.js"></script>
+<script src="ps-cmds-gpo.js"></script>
 <script src="ps-ui.js"></script>
 </body>
 </html>

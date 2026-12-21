@@ -161,16 +161,17 @@ D('Out-Host', 'Microsoft.PowerShell.Core', 'Envía la salida al host de la líne
 D('Write-Host', 'Microsoft.PowerShell.Utility', 'Escribe texto directamente en la consola.', { params: ['Object', 'ForegroundColor', 'BackgroundColor'], fn: async a => { PS.print(str(a.Object), a.ForegroundColor ? 'c-' + lc(a.ForegroundColor) : ''); return []; } });
 D('Write-Output', 'Microsoft.PowerShell.Utility', 'Envía objetos a la canalización.', { params: ['InputObject'], fn: async a => toArr(a.InputObject) }, ['echo', 'write']);
 D('Write-Warning', 'Microsoft.PowerShell.Utility', 'Escribe un mensaje de advertencia.', { params: ['Message'], fn: async a => { PS.print('ADVERTENCIA: ' + str(a.Message), 'c-yellow'); return []; } });
+PS.secure = v => { const o = mk('SecureString', { Length: v.length }); Object.defineProperty(o, '__plain', { value: v }); return o; };
 D('Read-Host', 'Microsoft.PowerShell.Utility', 'Lee una línea de entrada desde la consola.', {
   params: ['Prompt'], switches: ['AsSecureString'], fn: async a => {
     const v = await PS.readHost(a.Prompt ? str(a.Prompt) + ': ' : '', !!a.AsSecureString);
-    return a.AsSecureString ? mk('SecureString', { Length: v.length }) : v;
+    return a.AsSecureString ? PS.secure(v) : v;
   }
 });
 D('ConvertTo-SecureString', 'Microsoft.PowerShell.Security', 'Convierte texto cifrado en cadenas seguras.', {
   params: ['String'], switches: ['AsPlainText', 'Force'], fn: async a => {
     if (!a.AsPlainText || !a.Force) throw new PSError('ConvertTo-SecureString : Para convertir texto sin formato debe usar -AsPlainText y -Force.', 'ParameterBindingException');
-    return mk('SecureString', { Length: str(a.String).length });
+    return PS.secure(str(a.String));
   }
 });
 D('Clear-Host', 'Microsoft.PowerShell.Core', 'Limpia la pantalla.', { fn: async () => { PS.clear(); return []; } }, ['cls', 'clear']);

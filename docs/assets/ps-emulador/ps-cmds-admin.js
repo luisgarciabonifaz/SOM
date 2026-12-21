@@ -122,7 +122,7 @@ D('New-LocalUser', 'Microsoft.PowerShell.LocalAccounts', 'Crea una cuenta de usu
     const n = str(a.Name); validName(n, 'New-LocalUser', 'usuario');
     if (PS.state.users.some(u => lc(u.Name) === lc(n)) || PS.state.groups.some(g => lc(g.Name) === lc(n))) throw new PSError('New-LocalUser : La cuenta de usuario especificada ya existe.', 'UserExists');
     if (a.Password === undefined && !a.NoPassword) throw new PSError('New-LocalUser : Debe indicar -Password (SecureString) o -NoPassword.', 'ParameterBindingException');
-    if (a.Password !== undefined) secure(a.Password, 'New-LocalUser');
+    if (a.Password !== undefined) { secure(a.Password, 'New-LocalUser'); PS.checkPassword(a.Password, n, 'New-LocalUser'); }
     const u = { Name: n, FullName: a.FullName ? str(a.FullName) : '', Description: a.Description ? str(a.Description) : '', Enabled: !a.Disabled, NeverExp: !!a.PasswordNeverExpires, NoPwd: !!a.NoPassword };
     PS.state.users.push(u); PS.state.groups.find(g => g.Name === 'Usuarios').Members.push(n);
     return uObj(u);
@@ -132,7 +132,7 @@ D('Set-LocalUser', 'Microsoft.PowerShell.LocalAccounts', 'Modifica una cuenta de
   params: ['Name', 'Password', 'FullName', 'Description', 'PasswordNeverExpires', 'AccountNeverExpires'], required: ['Name'], admin: true, ex: ['Set-LocalUser -Name "jgarcia" -PasswordNeverExpires $false'],
   fn: async a => {
     const u = findUser(nameOf(a.Name), 'Set-LocalUser');
-    if (a.Password !== undefined) secure(a.Password, 'Set-LocalUser');
+    if (a.Password !== undefined) { secure(a.Password, 'Set-LocalUser'); PS.checkPassword(a.Password, u.Name, 'Set-LocalUser'); }
     if (a.FullName !== undefined) u.FullName = str(a.FullName); if (a.Description !== undefined) u.Description = str(a.Description);
     if (a.PasswordNeverExpires !== undefined) u.NeverExp = a.PasswordNeverExpires === true || lc(a.PasswordNeverExpires) === 'true'; return [];
   }

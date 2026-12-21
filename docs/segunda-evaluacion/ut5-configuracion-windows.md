@@ -352,6 +352,12 @@ Stop-Process -Name "notepad" -Force
 
 Existe un módulo específico, `PSWindowsUpdate` (no incluido por defecto, se instala aparte), que permite consultar e instalar actualizaciones desde PowerShell. Se menciona aquí como referencia para quien quiera automatizar esta tarea, sin entrar en detalle de instalación del módulo.
 
+1. Instalar el módulo
+    `Install-Module -Name PSWindowsUpdate -Force`
+2. Comprobar y cargar
+    `Get-Module -ListAvailable PSWindowsUpdate`
+    `Import-Module PSWindowsUpdate`
+
 ### Liberador de espacio en disco
 
 Herramienta gráfica clásica (`cleanmgr`) que elimina archivos temporales, papelera, versiones antiguas de Windows tras una actualización, etc.
@@ -402,11 +408,75 @@ Optimize-Volume -DriveLetter C -ReTrim    # Para SSD
     4. Crea un usuario estándar de prueba (`usuario.test`) y comprueba que no te permite asignarle una contraseña de 4 letras.
     5. En *Configuración de usuario → Plantillas administrativas → Sistema*, habilita **Impedir el acceso al símbolo del sistema**. Inicia sesión con `usuario.test` e intenta abrir `cmd`; documenta el mensaje que aparece.
     6. En *Configuración de usuario → Plantillas administrativas → Panel de control*, habilita **Prohibir el acceso al Panel de control y a Configuración del equipo** y comprueba el resultado con `usuario.test`.
-    7. Ejecuta en PowerShell `gpupdate /force` y después `gpresult /r`; localiza en la salida las políticas aplicadas.
-    8. Localiza en el registro (`HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies`) el valor creado por alguna de las políticas del punto 5 o 6 usando `Get-ItemProperty`.
-    9. **Revierte los cambios** devolviendo todas las políticas modificadas a *No configurada* y elimina el usuario de prueba.
+    7. Ejecuta en PowerShell `gpupdate /force` y después `gpresult /r`; localiza en la salida el apartado *Objetos de directiva de grupo aplicados* (debe aparecer *Directiva de grupo local*). Para ver el detalle de cada valor, genera el informe con `gpresult /h C:\informe-gpo.html`.
+    8. Localiza en el registro el valor creado por la política del punto 6 con `Get-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer"` (valor `NoControlPanel`). La del punto 5 crea `DisableCMD` en `HKCU:\SOFTWARE\Policies\Microsoft\Windows\System`.
+    9. **Revierte los cambios** devolviendo todas las políticas modificadas a *No configurada*, ejecuta de nuevo `gpupdate /force` y elimina el usuario de prueba.
 
     **Entrega:** capturas de pantalla de los pasos 2, 5 y 7, y una breve explicación (3-4 líneas) de la relación entre la política que modificaste y el valor que encontraste en el registro.
 
 
+!!! example "Práctica 7 — Repaso UT4-UT6: puesto de Recepción de TechPyme (para entregar)"
+    TechPyme incorpora un departamento de **Recepción**. Sobre VM-WIN, con PowerShell como administrador (salvo el apartado A), realiza lo siguiente. **Debe ser tu propio trabajo**: el profesor corregirá la entrega.
+
+    **Parte A — Instalación (UT4)**
+
+    1. Muestra con `Get-ComputerInfo` la edición y la versión de Windows instaladas.
+    2. Lista las particiones del disco con `Get-Partition` e indica cuántas hay y cuál es el tipo de cada una.
+
+    **Parte B — Configuración (UT5)**
+
+    3. Configura formato regional y zona horaria de España (`Set-Culture`, `Set-TimeZone`) y compruébalo con `Get-Culture` y `Get-TimeZone`.
+    4. Asigna la IP fija `192.168.1.101/24` con puerta de enlace `192.168.1.1` y comprueba la conectividad con `Test-Connection`.
+    5. En `gpedit.msc` establece una **longitud mínima de contraseña de 8** con **complejidad** habilitada, y aplica los cambios con `gpupdate /force`.
+
+    **Parte C — Administración (UT6)**
+
+    6. Crea el grupo `Recepcion` y el usuario `recep01` (con una contraseña que cumpla la política del punto 5) y añádelo al grupo. Comprueba con `Get-LocalGroupMember`.
+    7. Crea la carpeta `C:\Departamentos\Recepcion` y da al grupo `Recepcion` el permiso NTFS **Modificar** sobre ella (con `Get-Acl`/`Set-Acl` o `icacls`). Muestra el resultado con `(Get-Acl C:\Departamentos\Recepcion).Access`.
+    8. Comparte la carpeta con `New-SmbShare` dando **Cambiar** al grupo `Recepcion`, y comprueba con `Get-SmbShareAccess`.
+    9. Crea un punto de restauración llamado `Repaso UT4-UT6` con `Checkpoint-Computer`.
+
+    **Entrega** (un único archivo PDF llamado `Apellido_Nombre_Repaso_UT4-6.pdf`, enviado al profesor por el medio indicado en clase):
+
+    - Una captura de pantalla completa por cada apartado 1, 2, 3, 4, 5 (política y `gpupdate`), 6, 7, 8 y 9, donde se vea el comando y su salida.
+    - Responde brevemente (2-3 líneas cada una):
+        - ¿Qué diferencia hay entre un permiso NTFS y un permiso de recurso compartido, y cuál prevalece cuando se combinan?
+        - ¿Por qué se usa una cuenta local en esta práctica y no una cuenta de Microsoft?
+        - ¿Qué ocurriría si intentases crear `recep01` con la contraseña `1234` tras aplicar el punto 5? Pruébalo y adjunta la captura del error.
+
+    **Entrega desde el emulador.** En la pestaña **Repaso** del [emulador de PowerShell](../assets/ps-emulador/index.html), cada apartado tiene un botón **▶ Empezar este paso**: púlsalo, escribe tus comandos en la consola y pulsa **■ Terminar y guardar este paso**. Así se guardan, separados por apartado, tus comandos y sus resultados. Después escribe tu nombre, responde a las preguntas y pulsa **Descargar informe (.txt)** (o **Copiar informe al portapapeles** para pegarlo en la plataforma). El informe incluye tus soluciones por apartado, una autocomprobación del estado final y el registro completo de la sesión. Envíalo al profesor junto al PDF.
+
+    **Criterios de corrección:** cada apartado correcto y evidenciado (9 × 0,8 = 7,2 puntos), respuestas razonadas (3 × 0,6 = 1,8 puntos) y presentación clara del PDF (1 punto).
+
 [Enlace Emulador PowerShell](../assets/ps-emulador/index.html)
+
+!!! info "Cmdlets propios del emulador"
+    El emulador incluye tres cmdlets que **no existen en Windows**. Sirven para practicar acciones que en el sistema real se hacen con una herramienta gráfica. En VM-WIN debes usar siempre la herramienta real.
+
+    | Cmdlet del emulador | Qué hace | Equivale en Windows a |
+    |---|---|---|
+    | `Get-Politica [-Name <texto>]` | Lista las políticas disponibles con su ámbito (Equipo/Usuario), estado y valor | Navegar por `gpedit.msc` |
+    | `Set-Politica -Name <texto> -State <estado> [-Value <n>]` | Cambia el estado de una política | Abrir la política en `gpedit.msc` y marcar la opción |
+    | `Get-EffectiveAccess -Path <ruta> -User <usuario>` | Calcula el permiso NTFS efectivo de un usuario sobre una carpeta | Pestaña *Seguridad → Avanzadas → Acceso efectivo* |
+
+    **`Set-Politica`**
+
+    - `-Name`: nombre completo o parte de él (`"Longitud mínima"`) o con comodines (`"*símbolo del sistema*"`). Debe identificar **una sola** política; si coincide con varias, da error.
+    - `-State`: `Enabled`, `Disabled` o `NotConfigured` (también se admiten `Habilitada`, `Deshabilitada` y `NoConfigurada`).
+    - `-Value`: obligatorio en las políticas con número (longitud mínima, umbral de bloqueo); no se admite en las demás.
+    - Requiere ejecutar el emulador como administrador.
+    - Las políticas de contraseña y de bloqueo se aplican **al guardar**. Las de usuario y las de Windows Update solo tras `gpupdate /force`, momento en que aparece (o se elimina) su valor en el registro.
+
+    ```powershell
+    Get-Politica                                                     # ver todas
+    Set-Politica -Name "Longitud mínima" -State Enabled -Value 8     # contraseña de 8 o más
+    Set-Politica -Name "*Panel de control*" -State Enabled           # restricción de usuario
+    gpupdate /force                                                  # aplicar al registro
+    Set-Politica -Name "*Panel de control*" -State NotConfigured     # revertir
+    ```
+
+    **`Get-EffectiveAccess`** tiene en cuenta los grupos del usuario y los permisos **Denegar**, que prevalecen sobre los **Permitir**:
+
+    ```powershell
+    Get-EffectiveAccess -Path C:\Departamentos\Direccion -User jgarcia
+    ```
